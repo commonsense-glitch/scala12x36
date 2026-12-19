@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
@@ -22,12 +24,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Extrair projeto do ZIP
-        run: unzip -q -o Scala12x36_Novo_Projeto*.zip -d extraido
+      - name: Extrair o ZIP mais recente do projeto
+        run: |
+          ZIP=$(for f in Scala12x36_*.zip; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -n 1 | cut -d' ' -f2-)
+          echo "Usando: $ZIP"
+          unzip -q -o "$ZIP" -d extraido
       - name: Ajustar versao do Java no projeto
         run: |
           DIR=$(dirname "$(find extraido -name settings.gradle | head -n 1)")
-          printf '\nkotlin {\n    jvmToolchain(17)\n}\n' >> "$DIR/app/build.gradle"
+          grep -q jvmToolchain "$DIR/app/build.gradle" || printf '\nkotlin {\n    jvmToolchain(17)\n}\n' >> "$DIR/app/build.gradle"
       - name: Compilar APK
         run: |
           DIR=$(dirname "$(find extraido -name settings.gradle | head -n 1)")
