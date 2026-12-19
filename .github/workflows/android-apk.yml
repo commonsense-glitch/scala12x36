@@ -24,10 +24,13 @@ jobs:
           gradle-version: '8.9'
       - name: Extrair projeto do ZIP
         run: unzip -q -o Scala12x36_Novo_Projeto*.zip -d extraido
+      - name: Ajustar versao do Java no projeto
+        run: |
+          DIR=$(dirname "$(find extraido -name settings.gradle | head -n 1)")
+          printf '\nkotlin {\n    jvmToolchain(17)\n}\n' >> "$DIR/app/build.gradle"
       - name: Compilar APK
         run: |
           DIR=$(dirname "$(find extraido -name settings.gradle | head -n 1)")
-          echo "Projeto em: $DIR"
           cd "$DIR"
           gradle --no-daemon :app:assembleDebug
       - name: Publicar APK
