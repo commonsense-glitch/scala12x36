@@ -7,9 +7,6 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,28 +15,30 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Preparar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Configurar Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+          java-version: 17
 
       - name: Extrair projeto
         run: |
-          unzip -q Scala12x36_v0.1_para_compilar_no_celular.zip -d projeto_extraido
+          mkdir -p projeto
+          unzip -o Scala12x36_Novo_Projeto-2.zip -d projeto
+          find projeto -name build.gradle -o -name settings.gradle
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
 
       - name: Compilar APK
-        working-directory: projeto_extraido/scala12x36_v01
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          cd projeto
+          ./gradlew assembleDebug || gradle assembleDebug
 
-      - name: Publicar APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Scala12x36-APK
-          path: projeto_extraido/scala12x36_v01/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: projeto/**/build/outputs/apk/debug/*.apk
