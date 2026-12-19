@@ -1,44 +1,37 @@
-
 name: Gerar APK Scala 12x36
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Baixar projeto
+      - name: Baixar codigo
         uses: actions/checkout@v4
-
-      - name: Preparar Java
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-
-      - name: Extrair projeto
-        run: |
-          mkdir -p projeto
-          unzip -o Scala12x36_Novo_Projeto-2.zip -d projeto
-          find projeto -name build.gradle -o -name settings.gradle
-
+          java-version: '17'
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
-
+          gradle-version: '8.9'
+      - name: Extrair projeto do ZIP
+        run: unzip -q -o Scala12x36_Novo_Projeto*.zip -d extraido
       - name: Compilar APK
         run: |
-          cd projeto
-          ./gradlew assembleDebug || gradle assembleDebug
-
-      - name: Disponibilizar APK
+          DIR=$(dirname "$(find extraido -name settings.gradle | head -n 1)")
+          echo "Projeto em: $DIR"
+          cd "$DIR"
+          gradle --no-daemon :app:assembleDebug
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: Scala12x36-APK
-          path: projeto/**/build/outputs/apk/debug/*.apk
+          path: extraido/**/app/build/outputs/apk/debug/app-debug.apk
